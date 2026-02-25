@@ -1,0 +1,186 @@
+.my-submissions-container {
+  padding: 20px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.my-submissions-title {
+  font-size: 1.8rem;
+  margin-bottom: 16px;
+}
+
+.my-submissions-error {
+  color: crimson;
+  margin-top: 10px;
+}
+
+.my-submissions-empty {
+  opacity: 0.8;
+  margin-top: 12px;
+}
+
+.submissions-grid {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.submission-card {
+  background: #111;
+  border: 1px solid #333;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.submission-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.submission-title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.submission-status {
+  text-transform: capitalize;
+  font-size: 0.9rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.submission-status.pending {
+  background: #2b2b2b;
+  color: #f0c14b;
+}
+
+.submission-status.approved {
+  background: #1e3d2b;
+  color: #4caf50;
+}
+
+.submission-status.rejected {
+  background: #3d1e1e;
+  color: #ff6b6b;
+}
+
+.submission-description {
+  margin-top: 10px;
+  opacity: 0.9;
+}
+
+.submission-link {
+  margin-top: 10px;
+  display: block;
+  word-break: break-all;
+}
+
+.submission-link a {
+  color: #d9a324;
+  text-decoration: none;
+}
+
+.submission-link a:hover {
+  text-decoration: underline;
+}
+
+.submission-meta {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  opacity: 0.8;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.submission-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+}
+
+.submission-btn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.submission-btn.edit {
+  background: #d9a324;
+  color: #111;
+}
+
+.submission-btn.delete {
+  background: #b00020;
+  color: #fff;
+}
+
+.submission-btn.secondary {
+  background: #333;
+  color: #fff;
+}
+
+/* Modal */
+.edit-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.edit-modal {
+  width: min(720px, 92vw);
+  background: #111;
+  border: 1px solid #333;
+  border-radius: 14px;
+  padding: 18px;
+  color: #fff;
+}
+
+.edit-modal-title {
+  margin-top: 0;
+}
+
+.edit-label {
+  display: block;
+  margin-top: 12px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.edit-input,
+.edit-textarea {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #444;
+  background: #0b0b0b;
+  color: #fff;
+  outline: none;
+}
+
+.edit-textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.edit-modal-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .submission-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -1,0 +1,128 @@
+.account-container {
+  padding: 3rem 1rem;
+  background-color: #f5efe6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.account-title {
+  color: #3b2f2f;
+  font-size: 2.5rem;
+  font-weight: bold;
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+.account-card {
+  background-color: #faf1d0;
+  border-radius: 12px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.05);
+  text-align: left;
+  width: 100%;
+  max-width: 600px;
+  font-size: 1.05rem;
+  color: #3b2f2f;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.user-info img {
+  width: 80px;
+  height: 80px;
+  border-radius: 999px;
+  border: 2px solid #ffa500;
+}
+
+.account-name {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #3b2f2f;
+}
+
+.account-email {
+  color: #3b2f2f;
+}
+
+.role-badge {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  background-color: #ffa500;
+  color: #000;
+}
+
+.submission-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.submission-list li {
+  margin-bottom: 0.5rem;
+  border-bottom: 1px dashed #a17c3f;
+  padding-bottom: 0.5rem;
+}
+
+.account-btn {
+  padding: 0.5rem 1rem;
+  margin-right: 0.5rem;
+  border-radius: 6px;
+  border: none;
+  background-color: #333;
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.account-btn:hover {
+  background-color: #555;
+}
+
+.account-btn.danger {
+  background-color: #f44336;
+}
+
+.account-btn.danger:hover {
+  background-color: #d32f2f;
+}
+
+.signin-link {
+  color: #cfa36b;
+  font-weight: bold;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.account-paragraph {
+  color: #cfa36b;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.signin-link:hover {
+  color: #a67b4a;
+}
+
+@media (max-width: 600px) {
+  .user-info {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .account-card {
+    padding: 1.5rem;
+  }
+}
