@@ -115,6 +115,90 @@
   color: #a67b4a;
 }
 
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.avatar-wrap {
+  flex: 0 0 auto;
+}
+
+.avatar {
+  width: 90px;
+  height: 90px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 3px solid #ffa500;
+  background: #fff;
+}
+
+.user-details {
+  width: 100%;
+}
+
+.upload-row {
+  margin-top: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  background: #333;
+  color: #fff;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s ease;
+  font-size: 0.95rem;
+}
+
+.file-btn:hover {
+  background: #555;
+}
+
+.file-btn input {
+  display: none;
+}
+
+.file-name,
+.file-hint {
+  font-size: 0.9rem;
+  color: #6b4e2e;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .user-info {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .upload-row {
+    justify-content: center;
+  }
+
+  .file-name,
+  .file-hint {
+    max-width: 220px;
+  }
+}
+
 @media (max-width: 600px) {
   .user-info {
     flex-direction: column;

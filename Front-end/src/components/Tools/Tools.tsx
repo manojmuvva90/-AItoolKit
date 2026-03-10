@@ -5,10 +5,11 @@ import "./Tools.css";
 
 type Tool = {
   _id: string;
-  id?: string; // add this
+  id?: string;
   title: string;
   description: string;
   toolURL: string;
+  image?: string;
   keyWords?: string;
   aiToolUsed?: string;
   category?: string;

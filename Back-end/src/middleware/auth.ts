@@ -2,6 +2,13 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import User from "../models/User";
 
+// P0-1: Fail hard at startup if JWT_SECRET is missing
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  console.error("FATAL: JWT_SECRET environment variable is not set.");
+  process.exit(1);
+}
+
 type JwtDecoded = {
   userId?: string;
   id?: string;
@@ -31,7 +38,6 @@ export const authMiddleware = async (
       return res.status(401).json({ message: "Not authenticated." });
     }
 
-    const JWT_SECRET = process.env.JWT_SECRET || "secret";
     const decoded = jwt.verify(token, JWT_SECRET) as JwtDecoded;
 
     req.userId = decoded.userId || decoded.id;
@@ -41,7 +47,7 @@ export const authMiddleware = async (
       return res.status(401).json({ message: "Invalid token payload." });
     }
 
-    // NEW: enforce suspended status globally
+    // Enforce suspended status globally
     const user = await User.findById(req.userId).select("status role");
     if (!user) {
       return res.status(401).json({ message: "User not found." });
@@ -53,7 +59,7 @@ export const authMiddleware = async (
       });
     }
 
-    // Optional: keep role in sync with DB (prevents stale tokens)
+    // Keep role in sync with DB (prevents stale tokens)
     req.userRole = user.role;
 
     return next();

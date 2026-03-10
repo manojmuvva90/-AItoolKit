@@ -9,7 +9,6 @@ export interface Tool {
   description: string;
   toolURL: string;
 
-  // optional fields (may not exist from backend)
   image?: string | null;
   keyWords?: string;
   abstract?: string;
@@ -34,6 +33,10 @@ function HoverCard({ tool }: HoverCardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
+  const imageSrc = tool.image
+    ? `http://localhost:4000/uploads/${tool.image}`
+    : "https://via.placeholder.com/300x180?text=No+Image";
+
   return (
     <>
       <div
@@ -43,13 +46,11 @@ function HoverCard({ tool }: HoverCardProps) {
       >
         <h3 className="hover-card-title">{tool.title}</h3>
         <p className="hover-card-description">{tool.description}</p>
+
         <div className="hover-card-image-container">
-          <img
-            src={tool.image || "/images/placeholder.png"}
-            alt={tool.title}
-            className="hover-card-image"
-          />
+          <img src={imageSrc} alt={tool.title} className="hover-card-image" />
         </div>
+
         <div className="hover-card-button-wrapper">
           <button
             className="hover-card-button"
@@ -64,11 +65,9 @@ function HoverCard({ tool }: HoverCardProps) {
         <div className="modal-overlay" onClick={() => setIsExpanded(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h2>{tool.title}</h2>
-            <img
-              src={tool.image || "/images/placeholder.png"}
-              alt={tool.title}
-              className="modal-image"
-            />
+
+            <img src={imageSrc} alt={tool.title} className="modal-image" />
+
             <p>
               <strong>Description:</strong> {tool.description}
             </p>
@@ -84,7 +83,6 @@ function HoverCard({ tool }: HoverCardProps) {
             <p>
               <strong>Cost:</strong> {tool.cost || "—"}
             </p>
-
             <p>
               <strong>Example Input:</strong> {tool.exampleInput || "—"}
             </p>
@@ -100,13 +98,13 @@ function HoverCard({ tool }: HoverCardProps) {
             <p>
               <strong>Other Comments:</strong> {tool.otherComments || "—"}
             </p>
-
             <p>
               <strong>Visit:</strong>{" "}
               <a href={tool.toolURL} target="_blank" rel="noopener noreferrer">
                 {tool.toolURL}
               </a>
             </p>
+
             <button
               className="close-button"
               onClick={() => setIsExpanded(false)}

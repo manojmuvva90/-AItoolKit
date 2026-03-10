@@ -3,12 +3,11 @@ import { z } from "zod";
 import mongoose from "mongoose";
 import Story from "../models/Story";
 import { authMiddleware } from "../middleware/auth";
+import { MODERATOR_ROLES } from "../utils/constants";
 
 const router = Router();
 
-// --------------------
-// Zod schemas
-// --------------------
+// ---------- Zod schemas ----------
 const storyCreateSchema = z.object({
   title: z.string().trim().min(1, "Title is required."),
   content: z.string().trim().min(1, "Content is required."),
@@ -38,7 +37,6 @@ router.get("/", async (_: Request, res: Response) => {
     const stories = await Story.find()
       .populate("author", "name email role")
       .sort({ createdAt: -1 });
-
     return res.status(200).json(stories);
   } catch (err) {
     return res.status(500).json({ message: "Error fetching stories" });
@@ -73,6 +71,34 @@ router.post("/", authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
+// Delete a story (ONLY owner OR admin/superadmin)
+router.delete("/:id", authMiddleware, async (req: Request, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ message: "Not authenticated." });
+    }
+
+    const story = await Story.findById(req.params.id);
+    if (!story) return res.status(404).json({ message: "Story not found" });
+
+    const isOwner = story.author?.toString() === req.userId.toString();
+
+    // ONLY allow admin/superadmin (not staff/faculty)
+    const isAdmin = req.userRole === "admin" || req.userRole === "superadmin";
+
+    if (!isOwner && !isAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Not authorized to delete this story" });
+    }
+
+    await story.deleteOne();
+    return res.status(200).json({ message: "Story deleted." });
+  } catch (err) {
+    return res.status(500).json({ message: "Error deleting story" });
+  }
+});
+
 // Add comment
 router.post(
   "/:id/comments",
@@ -93,7 +119,6 @@ router.post(
       const story = await Story.findById(req.params.id);
       if (!story) return res.status(404).json({ message: "Story not found" });
 
-      // TS fix: author should be ObjectId; push type can be strict in TS
       story.comments.push({
         text: parsed.data.text,
         author: new mongoose.Types.ObjectId(req.userId),
@@ -113,7 +138,7 @@ router.post(
   },
 );
 
-// Delete a comment (owner only)
+// Delete comment (owner OR moderator)
 router.delete(
   "/:storyId/comments/:commentId",
   authMiddleware,
@@ -128,60 +153,12 @@ router.delete(
       const story = await Story.findById(storyId);
       if (!story) return res.status(404).json({ message: "Story not found" });
 
-      // TS fix: comments.id() is a mongoose DocumentArray method
       const comment = (story.comments as any).id(commentId);
       if (!comment)
         return res.status(404).json({ message: "Comment not found" });
 
       const isOwner = comment.author?.toString() === req.userId.toString();
-      if (!isOwner) {
-        return res
-          .status(403)
-          .json({ message: "Not authorized to delete this comment" });
-      }
-
-      comment.deleteOne();
-      await story.save();
-
-      const updated = await Story.findById(storyId).populate(
-        "author",
-        "name email role",
-      );
-
-      return res.status(200).json(updated);
-    } catch (err) {
-      return res.status(500).json({ message: "Error deleting comment" });
-    }
-  },
-);
-
-// Delete a comment (owner OR moderator)
-router.delete(
-  "/:storyId/comments/:commentId",
-  authMiddleware,
-  async (req: Request, res: Response) => {
-    try {
-      if (!req.userId) {
-        return res.status(401).json({ message: "Not authenticated." });
-      }
-
-      const { storyId, commentId } = req.params;
-
-      const story = await Story.findById(storyId);
-      if (!story) return res.status(404).json({ message: "Story not found" });
-
-      // TS fix: comments.id() is a mongoose DocumentArray method
-      const comment = (story.comments as any).id(commentId);
-      if (!comment)
-        return res.status(404).json({ message: "Comment not found" });
-
-      const isOwner = comment.author?.toString() === req.userId.toString();
-
-      const isModerator =
-        req.userRole === "staff" ||
-        req.userRole === "faculty" ||
-        req.userRole === "admin" ||
-        req.userRole === "superadmin";
+      const isModerator = MODERATOR_ROLES.includes(req.userRole ?? "");
 
       if (!isOwner && !isModerator) {
         return res

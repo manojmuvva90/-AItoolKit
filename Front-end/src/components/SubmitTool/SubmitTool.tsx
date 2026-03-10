@@ -2,16 +2,15 @@ import { useState, ChangeEvent, FormEvent } from "react";
 import api from "../../api/axios";
 import "./SubmitTool.css";
 
-// Form data type
 type FormDataType = {
   firstName: string;
   lastName: string;
   emailContact: string;
   contactAllowed: boolean;
 
-  title: string; // MUST MATCH BACKEND
-  description: string; // MUST MATCH BACKEND
-  toolURL: string; // MUST MATCH BACKEND
+  title: string;
+  description: string;
+  toolURL: string;
 
   keyWords: string;
   aiToolUsed: string;
@@ -48,20 +47,16 @@ type FieldConfig = {
   isTextArea?: boolean;
 };
 
-// These MUST MATCH backend field names
 const fields: FieldConfig[] = [
   { name: "title", label: "Title of Submission" },
   { name: "description", label: "Abstract", isTextArea: true },
   { name: "toolURL", label: "Tool URL" },
-
   { name: "keyWords", label: "Key Words" },
   { name: "aiToolUsed", label: "AI Tool Used" },
   { name: "category", label: "Category" },
   { name: "primaryUser", label: "Primary User" },
-
   { name: "exampleInput", label: "Example Input", isTextArea: true },
   { name: "exampleOutput", label: "Example Output", isTextArea: true },
-
   { name: "strengths", label: "Strengths", isTextArea: true },
   { name: "weaknesses", label: "Weaknesses", isTextArea: true },
   { name: "otherComments", label: "Other Comments", isTextArea: true },
@@ -90,17 +85,28 @@ export default function SubmitTool() {
     dateSubmitted: new Date().toISOString().split("T")[0],
   });
 
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
-    const { name, value, type, checked } = e.target as HTMLInputElement;
+    const target = e.target;
+    const { name, value } = target;
 
     setFormData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
+      [name]:
+        target instanceof HTMLInputElement && target.type === "checkbox"
+          ? target.checked
+          : value,
     }));
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setImageFile(e.target.files[0]);
+    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -108,7 +114,11 @@ export default function SubmitTool() {
 
     const submissionData = new FormData();
 
-    const toolFields = [
+    const allFields = [
+      "firstName",
+      "lastName",
+      "emailContact",
+      "contactAllowed",
       "title",
       "description",
       "toolURL",
@@ -121,31 +131,31 @@ export default function SubmitTool() {
       "strengths",
       "weaknesses",
       "otherComments",
+      "dateSubmitted",
     ] as const;
 
-    toolFields.forEach((key) => {
-      submissionData.append(key, formData[key]);
+    allFields.forEach((key) => {
+      submissionData.append(key, String(formData[key]));
     });
 
+    if (imageFile) {
+      submissionData.append("image", imageFile);
+    }
+
     try {
-      await api.post("/tools", submissionData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      await api.post("/tools", submissionData);
 
       setSubmissionSuccess(true);
       setTimeout(() => setSubmissionSuccess(false), 4000);
 
-      // Reset
       setFormData({
         firstName: "",
         lastName: "",
         emailContact: "",
         contactAllowed: false,
-
         title: "",
         description: "",
         toolURL: "",
-
         keyWords: "",
         aiToolUsed: "",
         category: "",
@@ -157,6 +167,8 @@ export default function SubmitTool() {
         otherComments: "",
         dateSubmitted: new Date().toISOString().split("T")[0],
       });
+
+      setImageFile(null);
     } catch (error) {
       console.error("Error submitting form:", error);
       alert("Submission failed. Please try again.");
@@ -188,7 +200,6 @@ export default function SubmitTool() {
             />
           </div>
 
-          {/* FIRST + LAST NAME */}
           <div className="submit-input-row">
             <div className="submit-form-group">
               <label className="submit-label">First Name</label>
@@ -213,7 +224,6 @@ export default function SubmitTool() {
             </div>
           </div>
 
-          {/* EMAIL */}
           <div className="submit-form-group">
             <label className="submit-label">Email Contact</label>
             <input
@@ -225,7 +235,6 @@ export default function SubmitTool() {
             />
           </div>
 
-          {/* CONTACT ALLOWED */}
           <label className="submit-checkbox-label">
             <input
               type="checkbox"
@@ -236,7 +245,16 @@ export default function SubmitTool() {
             May we contact you for more information?
           </label>
 
-          {/* TOOL FIELDS */}
+          <div className="submit-form-group">
+            <label className="submit-label">Tool Image</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="submit-input"
+            />
+          </div>
+
           {fields.map(({ name, label, isTextArea }) => (
             <div key={name} className="submit-form-group">
               <label className="submit-label">{label}</label>

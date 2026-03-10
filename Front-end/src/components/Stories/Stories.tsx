@@ -11,6 +11,13 @@ type Comment = {
   author?: string; // userId string in backend
 };
 
+type StoryAuthor = {
+  _id: string;
+  name?: string;
+  email?: string;
+  role?: string;
+};
+
 type Story = {
   _id: string;
   title: string;
@@ -19,6 +26,7 @@ type Story = {
   videoUrl?: string;
   comments: Comment[];
   createdAt: string;
+  author?: StoryAuthor;
 };
 
 type ApiErrorResponse = { message?: string };
@@ -54,7 +62,6 @@ export default function Stories() {
     user?.role === "admin" ||
     user?.role === "superadmin";
 
-  // Fetch stories
   useEffect(() => {
     (async () => {
       try {
@@ -130,6 +137,20 @@ export default function Stories() {
     }
   };
 
+  // ✅ NEW: delete story
+  const handleDeleteStory = async (storyId: string) => {
+    const ok = window.confirm("Are you sure you want to delete this story?");
+    if (!ok) return;
+
+    try {
+      await api.delete(`/stories/${storyId}`);
+      setStories((prev) => prev.filter((s) => s._id !== storyId));
+    } catch (err: unknown) {
+      console.error("Error deleting story:", err);
+      alert(getErrorMessage(err, "Failed to delete story."));
+    }
+  };
+
   const toggleExpand = (id: string) => {
     setExpandedStories((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
@@ -154,9 +175,28 @@ export default function Stories() {
             ? content
             : content.slice(0, 150) + (content.length > 150 ? "..." : "");
 
+          const isOwner =
+            !!user?.id && !!story.author?._id && story.author._id === user.id;
+
+          const showStoryDelete = isOwner || canModerate;
+
           return (
             <article key={story._id} className="story-card">
-              <h3 className="story-title">{story.title}</h3>
+              <div className="story-title-row">
+                <h3 className="story-title">{story.title}</h3>
+
+                {showStoryDelete && (
+                  <button
+                    className="story-delete-btn"
+                    onClick={() => handleDeleteStory(story._id)}
+                    aria-label="Delete story"
+                    title="Delete story"
+                  >
+                    <FaTrash />
+                  </button>
+                )}
+              </div>
+
               <p className="story-content">{displayText}</p>
 
               {content.length > 150 && (
@@ -195,9 +235,9 @@ export default function Stories() {
               <section className="comment-section" aria-label="Comments">
                 <ul className="comment-list">
                   {story.comments.map((c) => {
-                    const isOwner =
+                    const commentOwner =
                       !!user?.id && !!c.author && c.author === user.id;
-                    const showDelete = isOwner || canModerate;
+                    const showDelete = commentOwner || canModerate;
 
                     return (
                       <li key={c._id} className="comment-item">
@@ -210,6 +250,7 @@ export default function Stories() {
                               handleDeleteComment(story._id, c._id)
                             }
                             aria-label="Delete comment"
+                            title="Delete comment"
                           >
                             <FaTrash />
                           </button>

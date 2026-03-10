@@ -9,6 +9,7 @@ export interface IUser extends Document {
   status: "active" | "suspended";
   createdAt: Date;
   updatedAt: Date;
+  profileImage: { type: String; default: "" };
 }
 
 const userSchema = new Schema<IUser>(
@@ -22,8 +23,9 @@ const userSchema = new Schema<IUser>(
       default: "student",
     },
     status: { type: String, enum: ["active", "suspended"], default: "active" },
+    profileImage: { type: String, default: "" },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export default mongoose.model<IUser>("User", userSchema);

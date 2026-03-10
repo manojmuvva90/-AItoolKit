@@ -11,7 +11,7 @@ export interface ITool extends Document {
   aiToolUsed?: string;
   category?: string;
   primaryUser?: string;
-
+  image?: string;
   exampleInput?: string;
   exampleOutput?: string;
   strengths?: string;
@@ -24,29 +24,24 @@ export interface ITool extends Document {
 
 const ToolSchema = new Schema<ITool>(
   {
-    title: { type: String, required: true, trim: true },
-    description: { type: String, required: true, trim: true },
-    toolURL: { type: String, required: true, trim: true },
-
-    keyWords: { type: String, trim: true },
-    aiToolUsed: { type: String, trim: true },
-    category: { type: String, trim: true },
-    primaryUser: { type: String, trim: true },
-
-    exampleInput: { type: String, trim: true },
-    exampleOutput: { type: String, trim: true },
-
-    strengths: { type: String, trim: true },
-    weaknesses: { type: String, trim: true },
-
-    otherComments: { type: String, trim: true },
-
+    title: { type: String, required: true },
+    description: { type: String, required: true },
+    toolURL: { type: String, required: true },
+    keyWords: { type: String, default: "" },
+    aiToolUsed: { type: String, default: "" },
+    category: { type: String, default: "" },
+    primaryUser: { type: String, default: "" },
+    exampleInput: { type: String, default: "" },
+    exampleOutput: { type: String, default: "" },
+    strengths: { type: String, default: "" },
+    weaknesses: { type: String, default: "" },
+    otherComments: { type: String, default: "" },
+    image: { type: String, default: "" },
     submittedBy: {
-      type: Schema.Types.ObjectId,
+      type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
-
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],

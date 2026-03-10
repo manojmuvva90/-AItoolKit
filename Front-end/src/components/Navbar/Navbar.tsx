@@ -3,7 +3,6 @@ import { useAuth } from "../../auth/useAuth";
 import { Link, useLocation } from "react-router-dom";
 import "./Navbar.css";
 import logo from "../../assets/images/logo2.png";
-import userImage from "../../assets/images/user.png";
 
 const ResponsiveNavbar = () => {
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -25,6 +24,15 @@ const ResponsiveNavbar = () => {
     { path: "/contact", label: "Contact" },
     ...(isAdmin ? [{ path: "/admin/submissions", label: "Admin" }] : []),
   ];
+
+  // fallback avatar from public folder
+  const fallbackAvatar = "/default-avatar.png";
+
+  // choose correct image
+  const avatarSrc =
+    user && user.profileImage && user.profileImage.trim() !== ""
+      ? user.profileImage
+      : fallbackAvatar;
 
   return (
     <nav className="navbar">
@@ -55,7 +63,15 @@ const ResponsiveNavbar = () => {
           className="account-icon"
           title={user ? "My Account" : "Sign In"}
         >
-          <img src={userImage} alt="User" className="user-profile-pic" />
+          <img
+            src={avatarSrc}
+            alt="User"
+            className="user-profile-pic"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.src = fallbackAvatar;
+            }}
+          />
         </Link>
       </div>
 

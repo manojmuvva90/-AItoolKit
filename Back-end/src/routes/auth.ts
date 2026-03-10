@@ -1,24 +1,36 @@
 import express, { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import dotenv from "dotenv";
 import { z } from "zod";
 import User, { IUser } from "../models/User";
 import { authMiddleware } from "../middleware/auth";
 
-dotenv.config();
 const router = express.Router();
 
-// Config
-const JWT_SECRET = process.env.JWT_SECRET || "secret";
+// P0-1 + P1-4: Read at startup, crash if missing
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  console.error("FATAL: JWT_SECRET environment variable is not set.");
+  process.exit(1);
+}
+
 const TOKEN_EXPIRY = "7d";
 
-// Validation Schema
+// P0-3: Shared cookie config so clearCookie matches setCookie
+const cookieOptions = (isProduction: boolean) => ({
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: (isProduction ? "none" : "lax") as "none" | "lax",
+  path: "/",
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+});
+
+// P0-5: Removed "staff" and "faculty" from register schema.
+// Users can only self-register as "student".
 const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
   email: z.string().email("Invalid email."),
   password: z.string().min(6, "Password must be at least 6 characters."),
-  role: z.enum(["student", "staff", "faculty"]).optional(),
 });
 
 const loginSchema = z.object({
@@ -26,11 +38,11 @@ const loginSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters."),
 });
 
-// Register User
+// ---------- Register ----------
 router.post("/register", async (req: Request, res: Response) => {
   try {
     const parsed = registerSchema.parse(req.body);
-    const { name, email, password, role } = parsed;
+    const { name, email, password } = parsed;
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
@@ -43,7 +55,7 @@ router.post("/register", async (req: Request, res: Response) => {
       name,
       email,
       password: hashedPassword,
-      role: role || "student",
+      role: "student", // P0-5: Always student on self-registration
     });
 
     await user.save();
@@ -57,7 +69,8 @@ router.post("/register", async (req: Request, res: Response) => {
   }
 });
 
-// Login User
+// ---------- Login (SINGLE handler — merged from duplicates) ----------
+// P0-2 + P1-1: Suspended check is here in the only login handler.
 router.post("/login", async (req: Request, res: Response) => {
   try {
     const parsed = loginSchema.parse(req.body);
@@ -68,52 +81,7 @@ router.post("/login", async (req: Request, res: Response) => {
       return res.status(400).json({ message: "Invalid credentials." });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ message: "Invalid credentials." });
-    }
-
-    const token = jwt.sign({ userId: user._id, role: user.role }, JWT_SECRET, {
-      expiresIn: TOKEN_EXPIRY,
-    });
-
-    // Store JWT in HTTP-only cookie
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production" ? true : false,
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
-    res.status(200).json({
-      message: "Login successful",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    });
-  } catch (error: any) {
-    if (error.name === "ZodError") {
-      return res.status(400).json({ message: error.errors[0].message });
-    }
-    console.error("Login error:", error);
-    res.status(500).json({ message: "Server error during login." });
-  }
-});
-// Login User
-router.post("/login", async (req: Request, res: Response) => {
-  try {
-    const parsed = loginSchema.parse(req.body);
-    const { email, password } = parsed;
-
-    const user = (await User.findOne({ email })) as IUser | null;
-    if (!user) {
-      return res.status(400).json({ message: "Invalid credentials." });
-    }
-
-    // NEW: block suspended users
+    // P0-2: Block suspended users at login
     if (user.status === "suspended") {
       return res.status(403).json({
         message: "Your account is suspended. Please contact an administrator.",
@@ -129,12 +97,8 @@ router.post("/login", async (req: Request, res: Response) => {
       expiresIn: TOKEN_EXPIRY,
     });
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production" ? true : false,
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    const isProduction = process.env.NODE_ENV === "production";
+    res.cookie("token", token, cookieOptions(isProduction));
 
     return res.status(200).json({
       message: "Login successful",
@@ -154,12 +118,20 @@ router.post("/login", async (req: Request, res: Response) => {
   }
 });
 
-// Logout User
-router.post("/logout", (req: Request, res: Response) => {
-  res.clearCookie("token");
+// ---------- Logout ----------
+// P0-3: clearCookie now uses matching options
+router.post("/logout", (_req: Request, res: Response) => {
+  const isProduction = process.env.NODE_ENV === "production";
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/",
+  });
   res.status(200).json({ message: "Logout successful." });
 });
 
+// ---------- Get current user ----------
 router.get("/me", authMiddleware, async (req: Request, res: Response) => {
   try {
     if (!req.userId) {
@@ -171,7 +143,6 @@ router.get("/me", authMiddleware, async (req: Request, res: Response) => {
       return res.status(404).json({ message: "User not found." });
     }
 
-    // NEW: if suspended, force logout behavior
     if (user.status === "suspended") {
       return res.status(403).json({
         message: "Your account is suspended. Please contact an administrator.",
