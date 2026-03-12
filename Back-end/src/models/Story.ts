@@ -12,6 +12,9 @@ export interface IStory extends Document {
   content: string;
   imageUrl?: string;
   videoUrl?: string;
+  imageData?: string;
+  videoData?: string;
+  hashtags: string[];
   author: Types.ObjectId;
   comments: Comment[];
 }
@@ -30,6 +33,9 @@ const StorySchema = new Schema<IStory>(
     content: { type: String, required: true, trim: true },
     imageUrl: { type: String, trim: true },
     videoUrl: { type: String, trim: true },
+    imageData: { type: String },
+    videoData: { type: String },
+    hashtags: { type: [String], default: [] },
 
     author: { type: Schema.Types.ObjectId, ref: "User", required: true },
 

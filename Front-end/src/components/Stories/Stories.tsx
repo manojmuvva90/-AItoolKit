@@ -8,14 +8,7 @@ import "./Stories.css";
 type Comment = {
   _id: string;
   text: string;
-  author?: string; // userId string in backend
-};
-
-type StoryAuthor = {
-  _id: string;
-  name?: string;
-  email?: string;
-  role?: string;
+  author?: string;
 };
 
 type Story = {
@@ -24,9 +17,11 @@ type Story = {
   content: string;
   imageUrl?: string;
   videoUrl?: string;
+  imageData?: string;
+  videoData?: string;
+  hashtags?: string[];
   comments: Comment[];
   createdAt: string;
-  author?: StoryAuthor;
 };
 
 type ApiErrorResponse = { message?: string };
@@ -49,12 +44,19 @@ export default function Stories() {
     content: "",
     imageUrl: "",
     videoUrl: "",
+    hashtags: "",
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
   const [expandedStories, setExpandedStories] = useState<string[]>([]);
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>(
     {},
   );
   const [loading, setLoading] = useState(true);
+
+  // Hashtag filter state
+  const [allHashtags, setAllHashtags] = useState<string[]>([]);
+  const [selectedHashtag, setSelectedHashtag] = useState<string>("");
 
   const canModerate =
     user?.role === "staff" ||
@@ -62,11 +64,25 @@ export default function Stories() {
     user?.role === "admin" ||
     user?.role === "superadmin";
 
+  // Fetch hashtags
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await api.get<string[]>("/stories/hashtags");
+        setAllHashtags(res.data || []);
+      } catch {
+        // ignore
+      }
+    })();
+  }, [stories]);
+
+  // Fetch stories (with optional hashtag filter)
   useEffect(() => {
     (async () => {
       try {
         setLoading(true);
-        const res = await api.get<Story[]>("/stories");
+        const params = selectedHashtag ? { hashtag: selectedHashtag } : {};
+        const res = await api.get<Story[]>("/stories", { params });
         setStories(res.data || []);
       } catch (err: unknown) {
         console.error("Error fetching stories:", err);
@@ -74,7 +90,7 @@ export default function Stories() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [selectedHashtag]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -85,14 +101,33 @@ export default function Stories() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await api.post<Story>("/stories", form);
+      const formData = new FormData();
+      formData.append("title", form.title);
+      formData.append("content", form.content);
+      if (form.imageUrl) formData.append("imageUrl", form.imageUrl);
+      if (form.videoUrl) formData.append("videoUrl", form.videoUrl);
+      if (form.hashtags) formData.append("hashtags", form.hashtags);
+      if (imageFile) formData.append("imageFile", imageFile);
+      if (videoFile) formData.append("videoFile", videoFile);
+
+      const res = await api.post<Story>("/stories", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
       const newStory = res.data;
 
       setStories((prev) => [
         { ...newStory, comments: newStory.comments || [] },
         ...prev,
       ]);
-      setForm({ title: "", content: "", imageUrl: "", videoUrl: "" });
+      setForm({
+        title: "",
+        content: "",
+        imageUrl: "",
+        videoUrl: "",
+        hashtags: "",
+      });
+      setImageFile(null);
+      setVideoFile(null);
       setShowForm(false);
     } catch (err: unknown) {
       console.error("Error posting story:", err);
@@ -137,33 +172,45 @@ export default function Stories() {
     }
   };
 
-  // ✅ NEW: delete story
-  const handleDeleteStory = async (storyId: string) => {
-    const ok = window.confirm("Are you sure you want to delete this story?");
-    if (!ok) return;
-
-    try {
-      await api.delete(`/stories/${storyId}`);
-      setStories((prev) => prev.filter((s) => s._id !== storyId));
-    } catch (err: unknown) {
-      console.error("Error deleting story:", err);
-      alert(getErrorMessage(err, "Failed to delete story."));
-    }
-  };
-
   const toggleExpand = (id: string) => {
     setExpandedStories((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
     );
   };
 
+  const handleHashtagClick = (tag: string) => {
+    setSelectedHashtag((prev) => (prev === tag ? "" : tag));
+  };
+
   return (
     <div className="stories-page">
       <h2 className="stories-heading">User Stories</h2>
       <p className="stories-subtext">
-        Read how others are using AI tools in their lives from productivity
+        Read how others are using AI tools in their lives — from productivity
         boosts to creative inspiration.
       </p>
+
+      {/* Hashtag Filter */}
+      {allHashtags.length > 0 && (
+        <div className="hashtag-filter-bar">
+          <span className="hashtag-filter-label">Filter by hashtag:</span>
+          <button
+            className={`hashtag-filter-chip ${selectedHashtag === "" ? "active" : ""}`}
+            onClick={() => setSelectedHashtag("")}
+          >
+            All
+          </button>
+          {allHashtags.map((tag) => (
+            <button
+              key={tag}
+              className={`hashtag-filter-chip ${selectedHashtag === tag ? "active" : ""}`}
+              onClick={() => handleHashtagClick(tag)}
+            >
+              #{tag}
+            </button>
+          ))}
+        </div>
+      )}
 
       {loading && <p>Loading stories...</p>}
 
@@ -175,28 +222,14 @@ export default function Stories() {
             ? content
             : content.slice(0, 150) + (content.length > 150 ? "..." : "");
 
-          const isOwner =
-            !!user?.id && !!story.author?._id && story.author._id === user.id;
-
-          const showStoryDelete = isOwner || canModerate;
+          // Determine image source: uploaded file data takes priority over URL
+          const imageSrc = story.imageData || story.imageUrl;
+          // Determine video source: uploaded file data takes priority over URL
+          const videoSrc = story.videoData || story.videoUrl;
 
           return (
             <article key={story._id} className="story-card">
-              <div className="story-title-row">
-                <h3 className="story-title">{story.title}</h3>
-
-                {showStoryDelete && (
-                  <button
-                    className="story-delete-btn"
-                    onClick={() => handleDeleteStory(story._id)}
-                    aria-label="Delete story"
-                    title="Delete story"
-                  >
-                    <FaTrash />
-                  </button>
-                )}
-              </div>
-
+              <h3 className="story-title">{story.title}</h3>
               <p className="story-content">{displayText}</p>
 
               {content.length > 150 && (
@@ -209,9 +242,24 @@ export default function Stories() {
                 </button>
               )}
 
-              {story.imageUrl && (
+              {/* Hashtags */}
+              {story.hashtags && story.hashtags.length > 0 && (
+                <div className="story-hashtags">
+                  {story.hashtags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="story-hashtag"
+                      onClick={() => handleHashtagClick(tag)}
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {imageSrc && (
                 <img
-                  src={story.imageUrl}
+                  src={imageSrc}
                   alt={story.title}
                   style={{
                     width: "100%",
@@ -221,13 +269,13 @@ export default function Stories() {
                 />
               )}
 
-              {isExpanded && story.videoUrl && (
+              {isExpanded && videoSrc && (
                 <video
                   width="100%"
                   controls
                   style={{ marginTop: "1rem", borderRadius: "10px" }}
                 >
-                  <source src={story.videoUrl} type="video/mp4" />
+                  <source src={videoSrc} type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>
               )}
@@ -235,9 +283,9 @@ export default function Stories() {
               <section className="comment-section" aria-label="Comments">
                 <ul className="comment-list">
                   {story.comments.map((c) => {
-                    const commentOwner =
+                    const isOwner =
                       !!user?.id && !!c.author && c.author === user.id;
-                    const showDelete = commentOwner || canModerate;
+                    const showDelete = isOwner || canModerate;
 
                     return (
                       <li key={c._id} className="comment-item">
@@ -250,7 +298,6 @@ export default function Stories() {
                               handleDeleteComment(story._id, c._id)
                             }
                             aria-label="Delete comment"
-                            title="Delete comment"
                           >
                             <FaTrash />
                           </button>
@@ -318,6 +365,47 @@ export default function Stories() {
                 onChange={handleChange}
                 required
               />
+              <input
+                type="text"
+                name="hashtags"
+                placeholder="Hashtags (comma-separated, e.g. ai, productivity, chatgpt)"
+                value={form.hashtags}
+                onChange={handleChange}
+              />
+
+              {/* File Upload Section */}
+              <div className="upload-section">
+                <label className="upload-label">
+                  Upload Image (optional)
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                    className="upload-input"
+                  />
+                </label>
+                {imageFile && (
+                  <span className="upload-filename">{imageFile.name}</span>
+                )}
+              </div>
+
+              <div className="upload-section">
+                <label className="upload-label">
+                  Upload Video (optional)
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+                    className="upload-input"
+                  />
+                </label>
+                {videoFile && (
+                  <span className="upload-filename">{videoFile.name}</span>
+                )}
+              </div>
+
+              <p className="upload-or-text">— or provide URLs —</p>
+
               <input
                 type="text"
                 name="imageUrl"

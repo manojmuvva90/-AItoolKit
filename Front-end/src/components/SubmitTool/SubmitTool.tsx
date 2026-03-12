@@ -2,16 +2,41 @@ import { useState, ChangeEvent, FormEvent } from "react";
 import api from "../../api/axios";
 import "./SubmitTool.css";
 
+const categoryOptions = [
+  "Chatbot",
+  "Image Generation",
+  "Writing Assistant",
+  "Code Assistant",
+  "Data Analysis",
+  "Video Generation",
+  "Audio / Music",
+  "Productivity",
+  "Research",
+  "Education",
+  "Other",
+];
+
+const primaryUserOptions = [
+  "Students",
+  "Educators",
+  "Researchers",
+  "Developers",
+  "Marketers",
+  "Designers",
+  "Business Professionals",
+  "Content Creators",
+  "General Public",
+  "Other",
+];
+
 type FormDataType = {
   firstName: string;
   lastName: string;
   emailContact: string;
   contactAllowed: boolean;
-
   title: string;
   description: string;
   toolURL: string;
-
   keyWords: string;
   aiToolUsed: string;
   category: string;
@@ -21,7 +46,7 @@ type FormDataType = {
   strengths: string;
   weaknesses: string;
   otherComments: string;
-
+  rating: number;
   dateSubmitted: string;
 };
 
@@ -32,8 +57,6 @@ type TextFieldName = keyof Pick<
   | "toolURL"
   | "keyWords"
   | "aiToolUsed"
-  | "category"
-  | "primaryUser"
   | "exampleInput"
   | "exampleOutput"
   | "strengths"
@@ -53,8 +76,6 @@ const fields: FieldConfig[] = [
   { name: "toolURL", label: "Tool URL" },
   { name: "keyWords", label: "Key Words" },
   { name: "aiToolUsed", label: "AI Tool Used" },
-  { name: "category", label: "Category" },
-  { name: "primaryUser", label: "Primary User" },
   { name: "exampleInput", label: "Example Input", isTextArea: true },
   { name: "exampleOutput", label: "Example Output", isTextArea: true },
   { name: "strengths", label: "Strengths", isTextArea: true },
@@ -62,116 +83,117 @@ const fields: FieldConfig[] = [
   { name: "otherComments", label: "Other Comments", isTextArea: true },
 ];
 
+const initialFormData = (): FormDataType => ({
+  firstName: "",
+  lastName: "",
+  emailContact: "",
+  contactAllowed: false,
+  title: "",
+  description: "",
+  toolURL: "",
+  keyWords: "",
+  aiToolUsed: "",
+  category: "",
+  primaryUser: "",
+  exampleInput: "",
+  exampleOutput: "",
+  strengths: "",
+  weaknesses: "",
+  otherComments: "",
+  rating: 0,
+  dateSubmitted: new Date().toISOString().split("T")[0],
+});
+
 export default function SubmitTool() {
-  const [formData, setFormData] = useState<FormDataType>({
-    firstName: "",
-    lastName: "",
-    emailContact: "",
-    contactAllowed: false,
-
-    title: "",
-    description: "",
-    toolURL: "",
-
-    keyWords: "",
-    aiToolUsed: "",
-    category: "",
-    primaryUser: "",
-    exampleInput: "",
-    exampleOutput: "",
-    strengths: "",
-    weaknesses: "",
-    otherComments: "",
-    dateSubmitted: new Date().toISOString().split("T")[0],
-  });
-
+  const [formData, setFormData] = useState<FormDataType>(initialFormData());
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>("");
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
 
   const handleChange = (
-    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
     const target = e.target;
     const { name, value } = target;
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]:
-        target instanceof HTMLInputElement && target.type === "checkbox"
-          ? target.checked
-          : value,
-    }));
-  };
-
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setImageFile(e.target.files[0]);
+    if (target instanceof HTMLInputElement && target.type === "checkbox") {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: target.checked,
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: value,
+      }));
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    setImageFile(file);
+
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setImagePreview(reader.result as string);
+      reader.readAsDataURL(file);
+    } else {
+      setImagePreview("");
+    }
+  };
+
+  const handleRatingClick = (star: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      rating: prev.rating === star ? 0 : star,
+    }));
+  };
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const submissionData = new FormData();
 
-    const allFields = [
-      "firstName",
-      "lastName",
-      "emailContact",
-      "contactAllowed",
-      "title",
-      "description",
-      "toolURL",
-      "keyWords",
-      "aiToolUsed",
-      "category",
-      "primaryUser",
-      "exampleInput",
-      "exampleOutput",
-      "strengths",
-      "weaknesses",
-      "otherComments",
-      "dateSubmitted",
-    ] as const;
+    submissionData.append("title", formData.title.trim());
+    submissionData.append("description", formData.description.trim());
+    submissionData.append("toolURL", formData.toolURL.trim());
+    submissionData.append("keyWords", formData.keyWords.trim());
+    submissionData.append("aiToolUsed", formData.aiToolUsed.trim());
+    submissionData.append("category", formData.category.trim());
+    submissionData.append("primaryUser", formData.primaryUser.trim());
+    submissionData.append("exampleInput", formData.exampleInput.trim());
+    submissionData.append("exampleOutput", formData.exampleOutput.trim());
+    submissionData.append("strengths", formData.strengths.trim());
+    submissionData.append("weaknesses", formData.weaknesses.trim());
+    submissionData.append("otherComments", formData.otherComments.trim());
 
-    allFields.forEach((key) => {
-      submissionData.append(key, String(formData[key]));
-    });
+    if (formData.rating > 0) {
+      submissionData.append("rating", String(formData.rating));
+    }
 
     if (imageFile) {
       submissionData.append("image", imageFile);
     }
 
     try {
-      await api.post("/tools", submissionData);
+      await api.post("/tools", submissionData, {
+        withCredentials: true,
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
       setSubmissionSuccess(true);
       setTimeout(() => setSubmissionSuccess(false), 4000);
-
-      setFormData({
-        firstName: "",
-        lastName: "",
-        emailContact: "",
-        contactAllowed: false,
-        title: "",
-        description: "",
-        toolURL: "",
-        keyWords: "",
-        aiToolUsed: "",
-        category: "",
-        primaryUser: "",
-        exampleInput: "",
-        exampleOutput: "",
-        strengths: "",
-        weaknesses: "",
-        otherComments: "",
-        dateSubmitted: new Date().toISOString().split("T")[0],
-      });
-
+      setFormData(initialFormData());
       setImageFile(null);
-    } catch (error) {
+      setImagePreview("");
+    } catch (error: any) {
       console.error("Error submitting form:", error);
-      alert("Submission failed. Please try again.");
+      alert(
+        error?.response?.data?.message ||
+          "Submission failed. Please try again.",
+      );
     }
   };
 
@@ -245,16 +267,6 @@ export default function SubmitTool() {
             May we contact you for more information?
           </label>
 
-          <div className="submit-form-group">
-            <label className="submit-label">Tool Image</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="submit-input"
-            />
-          </div>
-
           {fields.map(({ name, label, isTextArea }) => (
             <div key={name} className="submit-form-group">
               <label className="submit-label">{label}</label>
@@ -278,10 +290,89 @@ export default function SubmitTool() {
             </div>
           ))}
 
+          <div className="submit-form-group">
+            <label className="submit-label">Category</label>
+            <select
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              className="submit-select"
+            >
+              <option value="">-- Select a Category --</option>
+              {categoryOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="submit-form-group">
+            <label className="submit-label">Primary User</label>
+            <select
+              name="primaryUser"
+              value={formData.primaryUser}
+              onChange={handleChange}
+              className="submit-select"
+            >
+              <option value="">-- Select Primary User --</option>
+              {primaryUserOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="submit-form-group">
+            <label className="submit-label">Tool Image</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              className="submit-file-input"
+            />
+            {imagePreview && (
+              <img
+                src={imagePreview}
+                alt="Preview"
+                className="submit-image-preview"
+              />
+            )}
+          </div>
+
+          <div className="submit-form-group">
+            <label className="submit-label">Rating</label>
+            <div className="star-rating">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <span
+                  key={star}
+                  className={`star ${formData.rating >= star ? "star-filled" : "star-empty"}`}
+                  onClick={() => handleRatingClick(star)}
+                  role="button"
+                  aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
+                >
+                  ★
+                </span>
+              ))}
+              {formData.rating > 0 && (
+                <span className="star-rating-text">{formData.rating} / 5</span>
+              )}
+            </div>
+          </div>
+
           <button type="submit" className="submit-button">
             Submit
           </button>
         </form>
+
+        <div className="submit-approval-note">
+          <p>
+            <strong>Note:</strong> When you submit a tool, it will be sent to
+            the admin for review and approval. Once approved, your tool will
+            appear on the Tools page for the community to explore.
+          </p>
+        </div>
       </div>
     </div>
   );

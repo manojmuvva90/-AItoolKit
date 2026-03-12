@@ -3,14 +3,14 @@
   min-height: 100vh;
   display: flex;
   justify-content: center;
-  align-items: flex-start; /* change this */
-  padding-top: 7rem; /* Add top padding */
-  padding-bottom: 4rem; /* Add bottom padding */
+  align-items: flex-start;
+  padding-top: 7rem;
+  padding-bottom: 4rem;
 }
 
 .submit-form-container {
   background-color: #faf1d0;
-  padding: 2rem; /* Reduce from 3rem */
+  padding: 2rem;
   border-radius: 12px;
   width: 100%;
   max-width: 600px;
@@ -47,6 +47,11 @@
 .submit-input-row {
   display: flex;
   gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.submit-input-row .submit-form-group {
+  flex: 1 1 100%;
 }
 
 .submit-label {
@@ -56,7 +61,8 @@
 }
 
 .submit-input,
-.submit-textarea {
+.submit-textarea,
+.submit-select {
   padding: 12px;
   border-radius: 5px;
   border: 1px solid #e3d5ca;
@@ -64,6 +70,11 @@
   color: #3b2f2f;
   outline: none;
   font-size: 1rem;
+}
+
+.submit-select {
+  cursor: pointer;
+  appearance: auto;
 }
 
 .submit-textarea {
@@ -93,7 +104,6 @@
   background-color: #b8824d;
 }
 
-
 .submit-success-message {
   background-color: #d9f9d9;
   color: #2c662d;
@@ -105,16 +115,77 @@
   animation: fadeIn 0.3s ease-in;
 }
 
-
-
-.submit-input-row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
+/* File Upload */
+.submit-file-input {
+  padding: 8px;
+  border-radius: 5px;
+  border: 1px dashed #b8824d;
+  background-color: #e3d5ca;
+  color: #3b2f2f;
+  cursor: pointer;
+  font-size: 0.95rem;
 }
 
-.submit-input-row .submit-form-group {
-  flex: 1 1 100%; /* Default to full width on small screens */
+.submit-image-preview {
+  margin-top: 0.75rem;
+  max-width: 200px;
+  max-height: 200px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 2px solid #e3d5ca;
+}
+
+/* Star Rating */
+.star-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.star {
+  font-size: 2rem;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.1s ease;
+  user-select: none;
+  line-height: 1;
+}
+
+.star:hover {
+  transform: scale(1.15);
+}
+
+.star-filled {
+  color: #d9a324;
+}
+
+.star-empty {
+  color: #ccc;
+}
+
+.star-rating-text {
+  margin-left: 0.5rem;
+  font-size: 0.95rem;
+  color: #3b2f2f;
+  font-weight: 600;
+}
+
+/* Admin Approval Note */
+.submit-approval-note {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background-color: #fff8e7;
+  border: 1px solid #d9a324;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.submit-approval-note p {
+  color: #3b2f2f;
+  font-size: 0.9rem;
+  margin: 0;
+  line-height: 1.5;
 }
 
 @keyframes fadeIn {

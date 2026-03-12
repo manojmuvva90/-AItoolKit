@@ -100,15 +100,22 @@ router.post(
   upload.single("image"),
   async (req: Request, res: Response) => {
     try {
+      console.log("Incoming tool submission body:", req.body);
+      console.log("Incoming tool submission file:", req.file);
+
       if (!req.userId) {
         return res.status(401).json({ message: "Not authenticated." });
       }
 
       const parsed = toolCreateSchema.safeParse(req.body);
+
       if (!parsed.success) {
-        return res
-          .status(400)
-          .json({ message: parsed.error.issues[0].message });
+        console.log("Zod validation errors:", parsed.error.flatten());
+
+        return res.status(400).json({
+          message: parsed.error.issues[0].message,
+          errors: parsed.error.flatten(),
+        });
       }
 
       const tool = new Tool({
