@@ -50,6 +50,7 @@ const toolCreateSchema = z.object({
   strengths: z.string().trim().optional(),
   weaknesses: z.string().trim().optional(),
   otherComments: z.string().trim().optional(),
+  rating: z.coerce.number().min(0).max(5).optional(),
 });
 
 const toolUpdateSchema = z.object({
@@ -72,6 +73,7 @@ const toolUpdateSchema = z.object({
   strengths: z.string().trim().optional(),
   weaknesses: z.string().trim().optional(),
   otherComments: z.string().trim().optional(),
+  rating: z.coerce.number().min(0).max(5).optional(),
 });
 
 const adminToolUpdateSchema = toolUpdateSchema.extend({
@@ -80,15 +82,52 @@ const adminToolUpdateSchema = toolUpdateSchema.extend({
 
 // ---------- Public ----------
 
-router.get("/", async (_req: Request, res: Response) => {
+router.get("/", async (req: Request, res: Response) => {
   try {
     const tools = await Tool.find({ status: "approved" }).sort({
       createdAt: -1,
     });
-    return res.status(200).json(tools);
+
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
+
+    const toolsWithImageUrl = tools.map((tool) => {
+      const obj = tool.toObject();
+      return {
+        ...obj,
+        image: obj.image ? `${baseUrl}/uploads/${obj.image}` : "",
+      };
+    });
+
+    return res.status(200).json(toolsWithImageUrl);
   } catch (err) {
     console.error("Error fetching tools:", err);
     return res.status(500).json({ message: "Failed to fetch tools" });
+  }
+});
+
+router.get("/featured", async (req: Request, res: Response) => {
+  try {
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
+
+    const tools = await Tool.find({
+      status: "approved",
+      submittedBy: { $exists: true, $ne: null },
+    })
+      .sort({ rating: -1, createdAt: -1 })
+      .limit(5);
+
+    const toolsWithImageUrl = tools.map((tool) => {
+      const obj = tool.toObject();
+      return {
+        ...obj,
+        image: obj.image ? `${baseUrl}/uploads/${obj.image}` : "",
+      };
+    });
+
+    return res.status(200).json(toolsWithImageUrl);
+  } catch (err) {
+    console.error("Error fetching featured tools:", err);
+    return res.status(500).json({ message: "Failed to fetch featured tools" });
   }
 });
 

@@ -1,3 +1,7 @@
+/* ================================================================
+   Tools.css — Tools listing page
+   ================================================================ */
+
 .tools-container {
   font-family: Arial, sans-serif;
   padding: 3rem;
@@ -14,6 +18,7 @@
 
 .tools-category-section {
   margin-bottom: 3rem;
+  padding-bottom: 2rem;
 }
 
 .tools-category-title {
@@ -25,35 +30,13 @@
   padding-bottom: 5px;
 }
 
+/* Use auto-fill so a single card stays at max-width, not full row width */
 .tools-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 300px));
+  gap: 1.5rem;
   padding: 1rem 0;
-}
-
-.tools-search-input {
-  padding: 0.75rem 1.25rem;
-  width: 100%;
-  max-width: 400px;
-  margin: 0 auto 2rem auto;
-  border: 1px solid #3b2f2f;
-  border-radius: 8px;
-  font-size: 1rem;
-  background-color: #fff8e7;
-  color: #3b2f2f;
-  transition: box-shadow 0.2s ease;
-}
-
-.tools-search-input:focus {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(217, 163, 36, 0.2);
-}
-
-.tools-category-section {
-  margin-bottom: 4rem;
-  padding-bottom: 2rem;
-  border-bottom: 1px dashed #ccc;
+  justify-content: center;
 }
 
 .tools-empty-message {
@@ -62,123 +45,59 @@
   margin-top: 2rem;
 }
 
-.tools-controls {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 2rem;
-}
-
-.tools-category-dropdown {
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  border: 1px solid #3b2f2f;
-  background-color: #fff8e7;
-  color: #3b2f2f;
-  font-size: 1rem;
-}
-
-.floating-input-wrapper {
-  position: relative;
-  width: 100%;
-  max-width: 400px;
-  margin: 0 auto;
-}
-
-.floating-input {
-  width: 100%;
-  padding: 1rem 1rem 0.5rem;
-  font-size: 1rem;
-  border: 1px solid #3b2f2f;
-  border-radius: 8px;
-  background-color: #fff8e7;
-  color: #3b2f2f;
-  outline: none;
-}
-
-.floating-label {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  color: #777;
-  font-size: 1rem;
-  background-color: #fff8e7;
-  padding: 0 4px;
-  transition: all 0.2s ease;
-  pointer-events: none;
-}
-
-.floating-input:focus + .floating-label,
-.floating-input:not(:placeholder-shown):not(:focus):valid + .floating-label {
-  top: -0.5rem;
-  left: 0.8rem;
-  font-size: 0.75rem;
-  color: #d9a324;
-  background-color: #fff8e7;
-}
-
+/* -------- Search combo -------- */
 .tools-combo-search {
   display: flex;
+  justify-content: center;
   align-items: center;
-  max-width: 600px;
-  margin: 0 auto 2rem auto;
-  border: 1px solid #3b2f2f;
-  border-radius: 8px;
-  overflow: hidden;
-  background-color: #fff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  height: 48px; /* Ensure fixed height for alignment */
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
 }
 
 .tools-category-button {
-  background-color: #3b2f2f;
-  color: #fff;
-  border: none;
-  padding: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #3b2f2f;
+  background-color: #fff8e7;
+  color: #3b2f2f;
   font-size: 1rem;
   cursor: pointer;
-  border-right: 1px solid #ccc;
-  min-width: 140px;
-  height: 100%; /* ensure it matches input height */
-  display: flex;
-  align-items: center;
-}
-
-.tools-category-button:focus {
-  outline: none;
 }
 
 .tools-search-bar {
-  flex: 1;
-  padding: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #3b2f2f;
+  background-color: #fff8e7;
+  color: #3b2f2f;
   font-size: 1rem;
-  border: none;
-  background-color: #fff;
-  color: #333;
-  height: 100%; /* Match height */
-  box-sizing: border-box;
-}
-
-.tools-search-bar:focus {
+  min-width: 240px;
   outline: none;
+  transition: box-shadow 0.2s;
+}
+.tools-search-bar:focus {
+  box-shadow: 0 0 0 3px rgba(217, 163, 36, 0.2);
 }
 
-@media (min-width: 600px) {
-  .tools-controls {
-    flex-direction: row;
-    justify-content: center;
+/* -------- Responsive -------- */
+@media (max-width: 600px) {
+  .tools-container {
+    padding: 1.5rem;
   }
-}
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+  .tools-card-grid {
+    grid-template-columns: 1fr;
+    max-width: 340px;
+    margin: 0 auto;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .tools-combo-search {
+    flex-direction: column;
+  }
+
+  .tools-search-bar {
+    min-width: unset;
+    width: 100%;
   }
 }

@@ -1,4 +1,4 @@
-import { useState, ChangeEvent, FormEvent } from "react";
+import { useState, useEffect, ChangeEvent, FormEvent } from "react";
 import api from "../../api/axios";
 import "./SubmitTool.css";
 
@@ -30,9 +30,6 @@ const primaryUserOptions = [
 ];
 
 type FormDataType = {
-  firstName: string;
-  lastName: string;
-  emailContact: string;
   contactAllowed: boolean;
   title: string;
   description: string;
@@ -48,6 +45,17 @@ type FormDataType = {
   otherComments: string;
   rating: number;
   dateSubmitted: string;
+};
+
+type CurrentUser = {
+  _id: string;
+  name: string;
+  email: string;
+  role?: string;
+};
+
+type CurrentUserResponse = {
+  user: CurrentUser;
 };
 
 type TextFieldName = keyof Pick<
@@ -84,9 +92,6 @@ const fields: FieldConfig[] = [
 ];
 
 const initialFormData = (): FormDataType => ({
-  firstName: "",
-  lastName: "",
-  emailContact: "",
   contactAllowed: false,
   title: "",
   description: "",
@@ -106,9 +111,29 @@ const initialFormData = (): FormDataType => ({
 
 export default function SubmitTool() {
   const [formData, setFormData] = useState<FormDataType>(initialFormData());
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
+  const [loadingUser, setLoadingUser] = useState(true);
+
+  useEffect(() => {
+    const loadCurrentUser = async () => {
+      try {
+        const res = await api.get<CurrentUserResponse>("/auth/me", {
+          withCredentials: true,
+        });
+        setCurrentUser(res.data.user);
+      } catch (error) {
+        console.error("Failed to load current user:", error);
+        setCurrentUser(null);
+      } finally {
+        setLoadingUser(false);
+      }
+    };
+
+    loadCurrentUser();
+  }, []);
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
@@ -211,6 +236,28 @@ export default function SubmitTool() {
           </div>
         )}
 
+        <div className="submit-account-box">
+          <h3 className="submit-section-title">Account Information</h3>
+
+          {loadingUser ? (
+            <p>Loading account information...</p>
+          ) : currentUser ? (
+            <>
+              <p>
+                <strong>Name:</strong> {currentUser.name}
+              </p>
+              <p>
+                <strong>Email:</strong> {currentUser.email}
+              </p>
+              <p>
+                <strong>Role:</strong> {currentUser.role || "User"}
+              </p>
+            </>
+          ) : (
+            <p>Unable to load account information.</p>
+          )}
+        </div>
+
         <form onSubmit={handleSubmit} className="submit-form">
           <div className="submit-form-group">
             <label className="submit-label">Date Submitted</label>
@@ -218,41 +265,6 @@ export default function SubmitTool() {
               type="text"
               value={formData.dateSubmitted}
               readOnly
-              className="submit-input"
-            />
-          </div>
-
-          <div className="submit-input-row">
-            <div className="submit-form-group">
-              <label className="submit-label">First Name</label>
-              <input
-                type="text"
-                name="firstName"
-                value={formData.firstName}
-                onChange={handleChange}
-                className="submit-input"
-              />
-            </div>
-
-            <div className="submit-form-group">
-              <label className="submit-label">Last Name</label>
-              <input
-                type="text"
-                name="lastName"
-                value={formData.lastName}
-                onChange={handleChange}
-                className="submit-input"
-              />
-            </div>
-          </div>
-
-          <div className="submit-form-group">
-            <label className="submit-label">Email Contact</label>
-            <input
-              type="email"
-              name="emailContact"
-              value={formData.emailContact}
-              onChange={handleChange}
               className="submit-input"
             />
           </div>

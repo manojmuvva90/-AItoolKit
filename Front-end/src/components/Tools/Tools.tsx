@@ -9,7 +9,6 @@ type Tool = {
   title: string;
   description: string;
   toolURL: string;
-  image?: string;
   keyWords?: string;
   aiToolUsed?: string;
   category?: string;
@@ -19,6 +18,9 @@ type Tool = {
   strengths?: string;
   weaknesses?: string;
   otherComments?: string;
+  image?: string | null;
+  imageData?: string | null; // ← base64 from backend
+  rating?: number; // ← star rating
   status: "pending" | "approved" | "rejected";
 };
 
@@ -31,7 +33,6 @@ function ToolsPage() {
   useEffect(() => {
     const loadTools = async () => {
       try {
-        // backend returns ONLY approved tools for this route (per your pipeline)
         const res = await api.get<Tool[]>("/tools");
         setTools(res.data || []);
       } catch (err) {

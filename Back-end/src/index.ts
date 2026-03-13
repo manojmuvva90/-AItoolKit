@@ -37,9 +37,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(morgan("dev"));
 
 // Serve uploaded files publicly
-// Allow frontend (5173) to load images from backend (4000)
 app.use("/uploads", (req, res, next) => {
-  // If you want to lock this down, use your env var origin instead of "*"
   res.setHeader(
     "Access-Control-Allow-Origin",
     process.env.CORS_ORIGIN || "http://localhost:5173",

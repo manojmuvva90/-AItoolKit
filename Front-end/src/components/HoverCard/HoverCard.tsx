@@ -29,21 +29,36 @@ interface HoverCardProps {
   tool: Tool;
 }
 
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "") ||
+  "http://localhost:4000";
+
+function resolveImageSrc(tool: Tool) {
+  if (tool.imageData) {
+    if (tool.imageData.startsWith("data:image")) return tool.imageData;
+    return `data:image/png;base64,${tool.imageData}`;
+  }
+
+  if (tool.image) {
+    if (
+      tool.image.startsWith("http://") ||
+      tool.image.startsWith("https://") ||
+      tool.image.startsWith("data:image") ||
+      tool.image.startsWith("/")
+    ) {
+      return tool.image;
+    }
+
+    return `${API_BASE}/uploads/${tool.image}`;
+  }
+
+  return "/images/placeholder.png";
+}
+
 function HoverCard({ tool }: HoverCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const resolvedImage = tool.imageData
-    ? tool.imageData.startsWith("data:image")
-      ? tool.imageData
-      : `data:image/png;base64,${tool.imageData}`
-    : tool.image
-      ? tool.image.startsWith("http") ||
-        tool.image.startsWith("/") ||
-        tool.image.startsWith("data:image")
-        ? tool.image
-        : `http://localhost:4000/uploads/${tool.image}`
-      : "/images/placeholder.png";
+  const resolvedImage = resolveImageSrc(tool);
 
   const renderStars = (rating?: number) => {
     if (!rating) return null;
@@ -65,57 +80,53 @@ function HoverCard({ tool }: HoverCardProps) {
 
   return (
     <>
-      <div
-        className={`hover-card ${isHovered ? "hovered" : ""}`}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
-        <h3 className="hover-card-title">{tool.title}</h3>
-        <p className="hover-card-description">{tool.description}</p>
-
-        <div className="hover-card-image-container">
+      <article className="hover-card">
+        <div className="hover-card-image-shell">
           <img
             src={resolvedImage}
             alt={tool.title}
             className="hover-card-image"
             onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src =
-                "/images/placeholder.png";
+              e.currentTarget.src = "/images/placeholder.png";
             }}
           />
         </div>
 
-        {tool.rating ? (
-          <div style={{ marginBottom: "0.5rem" }}>
-            {renderStars(tool.rating)}
-          </div>
-        ) : null}
+        <div className="hover-card-body">
+          <h3 className="hover-card-title">{tool.title}</h3>
+          <p className="hover-card-description">{tool.description}</p>
 
-        <div className="hover-card-button-wrapper">
-          <button
-            type="button"
-            className="hover-card-button"
-            onClick={() => setIsExpanded(true)}
-          >
-            <span className="arrow">&#8594;</span> Explore
-          </button>
+          {tool.rating ? (
+            <div className="hover-card-rating">{renderStars(tool.rating)}</div>
+          ) : null}
+
+          <div className="hover-card-button-wrapper">
+            <button
+              type="button"
+              className="hover-card-button"
+              onClick={() => setIsExpanded(true)}
+            >
+              <span className="arrow">&#8594;</span> Explore
+            </button>
+          </div>
         </div>
-      </div>
+      </article>
 
       {isExpanded && (
         <div className="modal-overlay" onClick={() => setIsExpanded(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h2>{tool.title}</h2>
+            <div className="modal-media-shell">
+              <img
+                src={resolvedImage}
+                alt={tool.title}
+                className="modal-image"
+                onError={(e) => {
+                  e.currentTarget.src = "/images/placeholder.png";
+                }}
+              />
+            </div>
 
-            <img
-              src={resolvedImage}
-              alt={tool.title}
-              className="modal-image"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src =
-                  "/images/placeholder.png";
-              }}
-            />
+            <h2>{tool.title}</h2>
 
             <p>
               <strong>Description:</strong> {tool.description}

@@ -20,6 +20,7 @@ export interface ITool extends Document {
 
   submittedBy: Types.ObjectId;
   status: ToolStatus;
+  rating?: number;
 }
 
 const ToolSchema = new Schema<ITool>(
@@ -37,6 +38,7 @@ const ToolSchema = new Schema<ITool>(
     weaknesses: { type: String, default: "" },
     otherComments: { type: String, default: "" },
     image: { type: String, default: "" },
+    rating: { type: Number, default: 0, min: 0, max: 5 },
     submittedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

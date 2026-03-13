@@ -170,6 +170,23 @@
   color: #3b2f2f;
   font-weight: 600;
 }
+.submit-account-box {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #f8f8f8;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.submit-section-title {
+  margin-bottom: 0.75rem;
+  color: #222;
+}
+
+.submit-account-box p {
+  margin: 0.35rem 0;
+  color: #000;
+}
 
 /* Admin Approval Note */
 .submit-approval-note {
