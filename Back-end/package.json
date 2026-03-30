@@ -4,11 +4,11 @@
   "description": "Backend for AI Toolkit",
   "main": "dist/index.js",
   "type": "commonjs",
-  "scripts": {
-    "dev": "nodemon --watch src --exec ts-node --transpile-only src/index.ts",
-    "build": "tsc",
-    "start": "node dist/index.js"
-  },
+"scripts": {
+  "dev": "nodemon --watch src --exec ts-node --transpile-only src/index.ts",
+  "build": "tsc",
+  "start": "node dist/index.js"
+},
   "dependencies": {
     "bcryptjs": "^3.0.2",
     "cookie-parser": "^1.4.7",
